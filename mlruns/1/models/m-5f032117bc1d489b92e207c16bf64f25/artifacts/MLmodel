@@ -1,0 +1,22 @@
+artifact_path: file:D:/Healthcare/mlruns/1/models/m-5f032117bc1d489b92e207c16bf64f25/artifacts
+flavors:
+  python_function:
+    data: model.ubj
+    env:
+      conda: conda.yaml
+      virtualenv: python_env.yaml
+    loader_module: mlflow.xgboost
+    python_version: 3.13.3
+  xgboost:
+    code: null
+    data: model.ubj
+    model_class: xgboost.sklearn.XGBClassifier
+    model_format: ubj
+    xgb_version: 3.2.0
+mlflow_version: 3.11.1
+model_id: m-5f032117bc1d489b92e207c16bf64f25
+model_size_bytes: 450613
+model_uuid: m-5f032117bc1d489b92e207c16bf64f25
+prompts: null
+run_id: 45645cd67cf848d4a6fec8d82e3dc932
+utc_time_created: '2026-06-26 17:01:36.757145'
