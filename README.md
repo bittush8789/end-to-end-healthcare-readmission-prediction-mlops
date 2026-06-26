@@ -22,6 +22,9 @@ Developer Push Code
  GitHub Repository (cicd branch)
         │
         ▼
+ GitHub Actions CI (Runs Tests & S3 Push)
+        │
+        ▼
  ArgoCD (Auto Sync)
         │
         ▼
@@ -31,13 +34,14 @@ Developer Push Code
  KServe (InferenceService)
         │
         ▼
- FastAPI Backend (app.py) ◄──► HTML/CSS/JS Frontend
+ FastAPI Backend (api.py) ◄──► HTML/CSS/JS Frontend
 ```
 
 1. **Model Versioning (DVC)**: Pipelines are orchestrated using `dvc.yaml` and parameterized using `params.yaml`. Model and preprocessing artifacts are tracked using DVC.
-2. **FastAPI Backend**: Hosts the API endpoints for single predictions, batch cohort analysis, health diagnostics, and metrics.
-3. **Frontend Dashboard**: A responsive dark-mode slate/indigo interface utilizing pure HTML5, CSS3, and ES6 Javascript (zero-dependency).
-4. **GitOps CD**: ArgoCD automatically tracks changes on the remote branch `cicd` under the `k8s/` directory and synchronizes manifests onto the Kubernetes cluster.
+2. **GitHub Actions (CI)**: Automatically triggers on commit push, tests the code, trains the model, pushes weights to AWS S3, and commits update manifests.
+3. **ArgoCD (CD)**: Automatically tracks changes on the remote branch `cicd` under the `k8s/` and `argocd/` directories and synchronizes manifests onto the Kubernetes cluster.
+4. **KServe**: Serves the model using an `InferenceService` configuration.
+5. **FastAPI Backend & Frontend**: Exposes prediction, health, and monitoring endpoints, serving the web dashboard.
 
 ---
 
@@ -62,7 +66,10 @@ The pipeline consumes the following patient features:
 
 ```
 .
-├── .github/                  # Removed GitHub Actions CI as requested
+├── .github/workflows/        # CI workflows
+│   └── mlops-pipeline.yaml   # AWS S3 model push and inference config updater
+├── argocd/                   # ArgoCD GitOps Application Setup
+│   └── application.yaml      # Tracks repo and syncs manifests to Kubernetes
 ├── artifacts/                # Generated datasets, metrics, and validation reports
 │   ├── metrics.json          # Precision, Recall, Accuracy, F1-Score, AUC
 │   └── validation_report.yaml# Data schema validation details
@@ -71,11 +78,10 @@ The pipeline consumes the following patient features:
 │   ├── about.html            # Clinical specifications and features
 │   ├── style.css             # Premium Slate/Indigo Dark Theme styling
 │   └── script.js             # Form handling & async metric updates
-├── k8s/                      # Kubernetes & GitOps Manifests
+├── k8s/                      # Kubernetes & KServe Manifests
 │   ├── namespace.yaml        # isolated diabetes-mlops workspace
 │   ├── serviceaccount.yaml   # RBAC settings
-│   ├── inference.yaml        # KServe InferenceService config
-│   └── application.yaml      # ArgoCD Application configuration
+│   └── inference.yaml        # KServe InferenceService config with storageUri
 ├── models/                   # Serialized ML models
 │   └── diabetes_model.pkl    # Best trained estimator
 ├── src/                      # Source codebase
@@ -97,44 +103,118 @@ The pipeline consumes the following patient features:
 ├── docker-compose.yml        # Local runner with Prometheus & Grafana monitoring
 ├── params.yaml               # Model parameters & paths
 ├── requirements.txt          # Package requirements
+├── generate_data.py          # Data ingestion launcher script
 ├── train.py                  # Entry execution script
 └── README.md                 # Project README
 ```
 
 ---
 
-## 🚀 Local Setup & Run
+## 🚀 MLOps Tools Step-by-Step Guide
 
-### 1. Install Dependencies
-```bash
-pip install -r requirements.txt
-```
+Here are the step-by-step instructions for running and managing each tool in our MLOps lifecycle:
 
-### 2. Run Pipeline Training & Evaluation
-```bash
-python train.py
-```
-This performs data ingestion, split, schema validation, feature transformation (StandardScaler), model tuning (Logistic Regression, Random Forest, XGBoost), selects the best estimator, and outputs evaluation metrics to `artifacts/metrics.json`.
+### 1. Data & Model Versioning (DVC)
+DVC tracks raw datasets, standard scaling metrics, and trained model files without bloating git.
+* **Initialize DVC**:
+  ```bash
+  dvc init
+  ```
+* **Run Pipeline Stages**:
+  The stages are defined inside `dvc.yaml`. Execute the pipeline end-to-end:
+  ```bash
+  dvc repro
+  ```
+* **Verify Pipeline DAG Structure**:
+  ```bash
+  dvc dag
+  ```
 
-### 3. Run unit tests
-```bash
-pytest
-```
+### 2. Cloud Model Storage (AWS S3)
+The trained classifier is pushed to an AWS S3 bucket to be served by KServe.
+* **Setup AWS Credentials**:
+  Make sure you configure AWS CLI with read/write permissions:
+  ```bash
+  aws configure
+  ```
+* **Manually Push Model to S3**:
+  ```bash
+  aws s3 cp models/diabetes_model.pkl s3://churn-model-bucket-cicd-abhi/models/diabetes_model.pkl
+  ```
 
-### 4. Run FastAPI app locally
-```bash
-uvicorn app:app --reload --port 8000
-```
-Open `http://localhost:8000` to access the interactive web dashboard.
+### 3. Continuous Integration (GitHub Actions)
+Our automated workflow (.github/workflows/mlops-pipeline.yaml) triggers on code pushes.
+* **Configure GitHub Secrets**:
+  Add the following secrets under your GitHub repository settings (`Settings -> Secrets and Variables -> Actions`):
+  * `AWS_ACCESS_KEY_ID`: AWS Access Key ID.
+  * `AWS_SECRET_ACCESS_KEY`: AWS Secret Access Key.
+* **Action Steps Carried Out**:
+  1. Installs dependencies.
+  2. Ingests data (`python generate_data.py`) and trains models (`python train.py`).
+  3. Uploads the output artifact directly to AWS S3.
+  4. Updates the target KServe storage configuration in `k8s/inference.yaml` using regex replacement.
+  5. Commits and pushes changes back to the remote `cicd` branch.
+
+### 4. Containerization (Docker & Docker Compose)
+Used to bundle our API and setup local monitoring tools.
+* **Build App Container Image**:
+  ```bash
+  docker build -t diabetes-predictor:latest .
+  ```
+* **Run App with Monitoring Stack (Prometheus & Grafana)**:
+  ```bash
+  docker-compose up --build -d
+  ```
+* **View running containers**:
+  ```bash
+  docker ps
+  ```
+
+### 5. GitOps Delivery (ArgoCD)
+ArgoCD pulls configuration states from the repository and syncs them automatically to Kubernetes.
+* **Install ArgoCD Application**:
+  Apply our ArgoCD Application manifest:
+  ```bash
+  kubectl apply -f argocd/application.yaml
+  ```
+* **Force Sync Application**:
+  You can sync the deployment manually via CLI:
+  ```bash
+  argocd app sync churn-model
+  ```
+
+### 6. Kubernetes Serving (KServe)
+Handles container scheduling and deployment scaling using the custom KServe wrapper.
+* **Create Isolated Namespace**:
+  ```bash
+  kubectl apply -f k8s/namespace.yaml
+  ```
+* **Deploy Service Accounts**:
+  ```bash
+  kubectl apply -f k8s/serviceaccount.yaml
+  ```
+* **Deploy KServe Predictor Service**:
+  ```bash
+  kubectl apply -f k8s/inference.yaml
+  ```
+* **Check Deployment Status**:
+  ```bash
+  kubectl get inferenceservice -n diabetes-mlops
+  ```
+
+### 7. Performance Monitoring (Prometheus & Grafana)
+Scrapes model diagnostics and metrics from the FastAPI endpoint `/metrics`.
+* **Access Prometheus**:
+  Open `http://localhost:9090` and query metrics such as `diabetes_predictions_total` or `diabetes_inference_latency_seconds_count`.
+* **Access Grafana**:
+  Open `http://localhost:3000` (Default Credentials: `admin` / `admin`). Set up Prometheus as a Data Source and build interactive dashboard graphs.
 
 ---
 
-## 🐳 Docker Deployment
+## 🧪 Testing Verification
 
-To spin up the application along with Prometheus monitoring:
+Run the unit test suite locally:
 ```bash
-docker-compose up --build
+pytest
 ```
-- **Web App/API**: `http://localhost:8000`
-- **Prometheus Scraper**: `http://localhost:9090`
-- **Grafana Dashboard**: `http://localhost:3000` (Default password: `admin`)
+All endpoints and components will be tested.
