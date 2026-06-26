@@ -13,7 +13,7 @@ COPY src/ ./src/
 COPY frontend/ ./frontend/
 COPY models/ ./models/
 COPY artifacts/ ./artifacts/
-COPY app.py .
+COPY api.py .
 COPY train.py .
 COPY params.yaml .
 
@@ -21,4 +21,5 @@ EXPOSE 8000
 
 ENV PYTHONUNBUFFERED=1
 
-CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uvicorn", "api:app", "--host", "0.0.0.0", "--port", "8000"]
+

@@ -7,8 +7,9 @@ from fastapi.testclient import TestClient
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "src")))
 
-from app import app
+from api import app
 from src.components.data_validation import DataValidation
+
 
 client = TestClient(app)
 
