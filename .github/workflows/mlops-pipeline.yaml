@@ -1,0 +1,42 @@
+name: MLOps End-to-End Pipeline
+
+on:
+  push:
+    branches:
+      - cicd
+
+jobs:
+  train-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout Repository
+      uses: actions/checkout@v3
+
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.11'
+        cache: 'pip'
+
+    - name: Install Dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+
+    - name: Run Schema Validation and Ingestion
+      run: |
+        python src/components/data_ingestion.py
+        python src/components/data_validation.py
+
+    - name: Execute Model Training and Evaluation
+      run: |
+        python train.py
+
+    - name: Run Unit Tests
+      run: |
+        pytest
+
+    - name: Verify Docker Image Build
+      run: |
+        docker build -t diabetes-predictor:latest .
