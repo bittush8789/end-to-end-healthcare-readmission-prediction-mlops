@@ -1,0 +1,21 @@
+data_ingestion:
+  raw_data_path: "artifacts/raw.csv"
+  train_data_path: "artifacts/train.csv"
+  test_data_path: "artifacts/test.csv"
+  test_size: 0.2
+
+data_transformation:
+  preprocessor_obj_file_path: "artifacts/preprocessor.pkl"
+
+model_trainer:
+  model_obj_file_path: "models/diabetes_model.pkl"
+
+params:
+  LogisticRegression:
+    C: [0.01, 0.1, 1.0, 10.0]
+  RandomForest:
+    n_estimators: [50, 100]
+    max_depth: [5, 10]
+  XGBoost:
+    learning_rate: [0.05, 0.1]
+    n_estimators: [50, 100]

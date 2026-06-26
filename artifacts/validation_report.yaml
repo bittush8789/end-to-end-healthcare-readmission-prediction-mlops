@@ -1,0 +1,15 @@
+errors: []
+file_path: artifacts/test_temp.csv
+null_counts:
+  Age: 0
+  BMI: 0
+  BloodPressure: 0
+  DiabetesPedigreeFunction: 0
+  Glucose: 0
+  Insulin: 0
+  Outcome: 0
+  Pregnancies: 0
+  SkinThickness: 0
+number_of_columns: 9
+number_of_rows: 1
+validation_status: true

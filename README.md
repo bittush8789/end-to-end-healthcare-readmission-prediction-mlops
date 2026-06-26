@@ -1,172 +1,140 @@
-# Aegis Readmit - Healthcare Patient Readmission Prediction Platform
+# End-to-End Diabetes Prediction MLOps Platform
 
-An AI-powered, production-grade platform designed to predict 30-day patient readmission risks using machine learning, explainable AI (SHAP), and a high-fidelity HTML/CSS/JS dashboard.
+This repository contains a production-grade, end-to-end diabetes prediction platform built using Python, Scikit-Learn, FastAPI, DVC, Docker, KServe, and ArgoCD.
 
-![Aegis Readmit Executive Dashboard](./photo/image.png)
+## 🎯 Project Goal
 
----
+The primary objective is to build a reliable, scalable clinical decision support system to predict the likelihood of diabetes onset in patients based on metabolic and physiological features (from the Pima Indians Diabetes Dataset).
 
-## 🏥 Business Problem Statement
-
-Hospital readmissions are highly costly and negatively impact patient outcomes. Care management teams need proactive tools to identify patients who are likely to return to the hospital shortly after their release.
-
-This platform is built to solve these challenges by:
-1. **Predicting Patient Readmission Risk**: Classifying whether a patient is likely to be readmitted within **30 days after discharge** (Target: `0` = No Readmission, `1` = Readmitted).
-2. **Identifying High-Risk Patients**: Flagging high-risk patients before their scheduled discharge so clinicians can perform timely interventions.
-3. **Reducing Readmission Rates**: Helping hospitals meet quality standards and avoid costly readmission penalties.
-4. **Optimizing Resources**: Supporting care teams with key features and metrics to allocate hospital resources, post-discharge support, and home health care efficiently.
+- **Target Variable**: `Outcome` (0 = Non-Diabetic, 1 = Diabetic)
+- **Features**: Pregnancies, Glucose, Blood Pressure, Skin Thickness, Insulin, BMI, Diabetes Pedigree Function, Age
 
 ---
 
-## 🎨 UI/UX Design Specifications
+## 🏗️ Architecture & GitOps Flow
 
-The platform is designed with a premium, professional healthcare SaaS aesthetic, maximizing performance and compatibility:
-- **Zero-Dependency Architecture**: Crafted using pure HTML5, CSS3, and ES6 Javascript. Bypasses React, Tailwind, and other CDNs to ensure 100% offline functionality.
-- **Harmonious Dark Theme**: Built on a curated Slate and Indigo palette (`#030712` background) with subtle glassmorphic panels for optimal clinical focus.
-- **Adaptive Form Grids**: The clinical evaluator uses a responsive 3-column input layout that automatically collapses on smaller viewports, avoiding full-width input stretching.
-- **Inline SVG Iconography**: Employs lightweight, crisp vector SVG medical icons instead of heavy image loads or emojis.
-- **CSS-Powered Data Charts**: Interactive risk distribution meters and SHAP explanation timelines are rendered using pure CSS transition animations.
+The workflow is designed around GitOps and containerized deployments:
+
+```
+Developer Push Code
+        │
+        ▼
+ GitHub Repository (cicd branch)
+        │
+        ▼
+ ArgoCD (Auto Sync)
+        │
+        ▼
+ Kubernetes Cluster (diabetes-mlops namespace)
+        │
+        ▼
+ KServe (InferenceService)
+        │
+        ▼
+ FastAPI Backend (app.py) ◄──► HTML/CSS/JS Frontend
+```
+
+1. **Model Versioning (DVC)**: Pipelines are orchestrated using `dvc.yaml` and parameterized using `params.yaml`. Model and preprocessing artifacts are tracked using DVC.
+2. **FastAPI Backend**: Hosts the API endpoints for single predictions, batch cohort analysis, health diagnostics, and metrics.
+3. **Frontend Dashboard**: A responsive dark-mode slate/indigo interface utilizing pure HTML5, CSS3, and ES6 Javascript (zero-dependency).
+4. **GitOps CD**: ArgoCD automatically tracks changes on the remote branch `cicd` under the `k8s/` directory and synchronizes manifests onto the Kubernetes cluster.
 
 ---
 
-## 📋 Data Schema & Feature Dictionary
+## 📋 Dataset Schema & Feature Dictionary
 
-The pipeline consumes the following patient features grouped by clinical relevance:
+The pipeline consumes the following patient features:
 
-### 1. Patient Demographics
-- `patient_id`: Unique identifier (e.g., `PAT-100001`).
-- `age`: Patient age in years.
-- `gender`: Gender (`Male`, `Female`, `Other`).
-- `race`: Patient race/ethnicity (`Caucasian`, `African American`, `Asian`, `Hispanic`, `Other`).
-- `marital_status`: Marital status (`Married`, `Single`, `Divorced`, `Widowed`).
-
-### 2. Admission Information
-- `admission_type`: Admission status (`Emergency`, `Urgent`, `Elective`).
-- `admission_source`: Origin of patient (`Emergency Room`, `Physician Referral`, `Clinic Referral`).
-- `length_of_stay`: Duration of current stay in days.
-- `discharge_disposition`: Discharge destination (`Discharged to Home`, `Discharged to Home Health Care`, `Transfer to SNF`, `Left AMA`).
-
-### 3. Clinical Information
-- `primary_diagnosis`: Primary ICD-10 mapped diagnosis.
-- `secondary_diagnosis`: Secondary diagnosis.
-- `chronic_disease_count`: Sum of pre-existing conditions.
-- `diabetes` / `hypertension` / `heart_disease`: Binary clinical flags (`0` = No, `1` = Yes).
-- `bmi`: Body Mass Index.
-
-### 4. Hospital Utilization
-- `previous_admissions`: Number of hospital stays in the past 12 months.
-- `emergency_visits`: Number of ER visits in the past 12 months.
-- `medication_count`: Count of unique medications prescribed at discharge.
-
-### 5. Financial Information
-- `insurance_type`: Primary insurer (`Medicare`, `Medicaid`, `Private`, `Self-Pay`).
-- `coverage_status`: Coverage level (`Fully Covered`, `Partially Covered`, `Uncovered`).
+| Feature | Description | Unit / Range |
+| :--- | :--- | :--- |
+| **Pregnancies** | Number of times pregnant | 0 - 20 |
+| **Glucose** | Plasma glucose concentration at 2 hours in an oral glucose tolerance test | 50 - 200 mg/dL |
+| **BloodPressure** | Diastolic blood pressure | 40 - 122 mmHg |
+| **SkinThickness** | Triceps skin fold thickness | 0 - 99 mm |
+| **Insulin** | 2-Hour serum insulin | 0 - 900 mu U/ml |
+| **BMI** | Body mass index (weight in kg/(height in m)²) | 15 - 70 |
+| **DiabetesPedigreeFunction** | Diabetes pedigree function (genetic score) | 0.08 - 3.00 |
+| **Age** | Patient age in years | 21 - 120 |
 
 ---
 
 ## 🛠️ Project Structure
 
 ```
-healthcare-readmission-platform/
-├── data/                      # Data storage
-│   ├── raw/                   # Raw patients.csv
-│   └── processed/             # Engineered features
-├── src/                       # Machine Learning codebase
-│   ├── ingestion.py           # Data generation
-│   ├── preprocessing.py       # ColumnTransformer scaling/encoding
-│   ├── feature_engineering.py # Derived feature calculations
-│   ├── train.py               # Model tuning & MLflow logs
-│   ├── evaluate.py            # Diagnostic curves & metrics
-│   └── predict.py             # Inference & SHAP explanations
-├── models/                    # Serialized joblib pipelines & weights
-├── api/
-│   └── app.py                 # FastAPI backend router & DB models
-├── dashboard/
-│   └── index.html             # HTML/CSS/JS Dashboard SPA
-├── monitoring/
-│   └── prometheus.yml         # Prometheus scraping config
-├── tests/
-│   └── test_platform.py       # Pytest unit tests
-├── Dockerfile
-├── docker-compose.yml
-├── requirements.txt
-└── README.md
+.
+├── .github/                  # Removed GitHub Actions CI as requested
+├── artifacts/                # Generated datasets, metrics, and validation reports
+│   ├── metrics.json          # Precision, Recall, Accuracy, F1-Score, AUC
+│   └── validation_report.yaml# Data schema validation details
+├── frontend/                 # Zero-dependency UI
+│   ├── index.html            # Patient Profile Input & Analyzer
+│   ├── about.html            # Clinical specifications and features
+│   ├── style.css             # Premium Slate/Indigo Dark Theme styling
+│   └── script.js             # Form handling & async metric updates
+├── k8s/                      # Kubernetes & GitOps Manifests
+│   ├── namespace.yaml        # isolated diabetes-mlops workspace
+│   ├── serviceaccount.yaml   # RBAC settings
+│   ├── inference.yaml        # KServe InferenceService config
+│   └── application.yaml      # ArgoCD Application configuration
+├── models/                   # Serialized ML models
+│   └── diabetes_model.pkl    # Best trained estimator
+├── src/                      # Source codebase
+│   ├── components/           # Pipeline components
+│   │   ├── data_ingestion.py # Raw data splits and synthetic fallback
+│   │   ├── data_validation.py# Nulls, type, and column verification
+│   │   ├── data_transformation.py # Standardization / scaling
+│   │   ├── model_trainer.py  # Model hyperparameter tuning
+│   │   └── model_evaluation.py # Save accuracy, precision, recall
+│   ├── pipeline/             # Executable pipelines
+│   │   ├── training_pipeline.py # Training orchestration wrapper
+│   │   └── prediction_pipeline.py # Inference wrapper
+│   ├── exception.py          # Custom error handlers
+│   ├── logger.py             # Log writers
+│   └── utils.py              # Serializers, file handlers, grid-search
+├── tests/                    # Pipeline validation test suites
+│   └── test_pipeline.py      # Health, prediction, and validation tests
+├── Dockerfile                # Production multi-stage app runner
+├── docker-compose.yml        # Local runner with Prometheus & Grafana monitoring
+├── params.yaml               # Model parameters & paths
+├── requirements.txt          # Package requirements
+├── train.py                  # Entry execution script
+└── README.md                 # Project README
 ```
 
 ---
 
-## 🚀 Local Setup & Quickstart
+## 🚀 Local Setup & Run
 
-### 1. Install Python Dependencies
+### 1. Install Dependencies
 ```bash
 pip install -r requirements.txt
 ```
 
-### 2. Run Ingestion, Model Training, and Evaluation Pipelines
+### 2. Run Pipeline Training & Evaluation
 ```bash
-# Generate synthetic dataset
-python src/ingestion.py
+python train.py
+```
+This performs data ingestion, split, schema validation, feature transformation (StandardScaler), model tuning (Logistic Regression, Random Forest, XGBoost), selects the best estimator, and outputs evaluation metrics to `artifacts/metrics.json`.
 
-# Train models and choose the best performer by Recall
-python src/train.py
-
-# Evaluate model metrics and generate charts under artifacts/
-python src/evaluate.py
+### 3. Run unit tests
+```bash
+pytest
 ```
 
-### 3. Run FastAPI Application
+### 4. Run FastAPI app locally
 ```bash
-python api/app.py
-# Or using uvicorn directly:
-uvicorn api.app:app --reload --port 8000
+uvicorn app:app --reload --port 8000
 ```
-Visit `http://localhost:8000` in your web browser to open the interactive dashboard.
+Open `http://localhost:8000` to access the interactive web dashboard.
 
 ---
 
-## 🧪 Verification & Test Suite
+## 🐳 Docker Deployment
 
-Run unit tests checking dataset properties, feature math, and health endpoints:
-```bash
-pytest tests/
-```
-
----
-
-## 🔌 API Endpoints Reference
-
-All endpoints are public and do not require JWT authentication headers:
-
-| Method | Endpoint | Description | Input Payload |
-|:---|:---|:---|:---|
-| **POST** | `/predict` | Predict 30-day readmission risk for a patient | Patient clinical features JSON |
-| **POST** | `/batch_predict` | Predict risks for multiple patients in batch | JSON Array of patient profiles |
-| **GET** | `/patients` | List all unique patient demographics logged | None |
-| **GET** | `/predictions` | Fetch prediction history logs | None |
-| **GET** | `/metrics` | Retrieve ML training validation metrics | None |
-| **GET** | `/health` | Service health status check | None |
-
----
-
-## 📈 Model Performance Summary (XGBoost)
-
-Healthcare readmission tasks prioritize **Recall** (Sensitivity) to minimize false negative diagnoses (missing a high-risk patient is highly expensive). The current production model has been trained and evaluated with the following validation results:
-
-- **Recall**: `56.18%`
-- **F1 Score**: `57.14%`
-- **ROC-AUC**: `71.98%`
-- **Accuracy**: `68.75%`
-
----
-
-## 🐳 Docker Compose Deployment
-
-Spin up the entire stack including FastAPI, PostgreSQL, MLflow tracking server, Prometheus, and Grafana:
-
+To spin up the application along with Prometheus monitoring:
 ```bash
 docker-compose up --build
 ```
 - **Web App/API**: `http://localhost:8000`
-- **MLflow Server**: `http://localhost:5000`
 - **Prometheus Scraper**: `http://localhost:9090`
 - **Grafana Dashboard**: `http://localhost:3000` (Default password: `admin`)

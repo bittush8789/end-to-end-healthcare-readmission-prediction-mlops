@@ -1,36 +1,24 @@
-# Production-ready Dockerfile for FastAPI Backend + React Dashboard static files
-
-FROM python:3.11-slim as builder
+FROM python:3.11-slim
 
 WORKDIR /app
 
 RUN apt-get update && apt-get install -y \
     build-essential \
-    libpq-dev \
     && rm -rf /var/lib/apt/lists/*
 
 COPY requirements.txt .
-RUN pip install --no-cache-dir --user -r requirements.txt
-
-FROM python:3.11-slim as runner
-
-WORKDIR /app
-
-RUN apt-get update && apt-get install -y \
-    libpq5 \
-    && rm -rf /var/lib/apt/lists/*
-
-COPY --from=builder /root/.local /root/.local
-ENV PATH=/root/.local/bin:$PATH
+RUN pip install --no-cache-dir -r requirements.txt
 
 COPY src/ ./src/
-COPY api/ ./api/
-COPY dashboard/ ./dashboard/
+COPY frontend/ ./frontend/
 COPY models/ ./models/
+COPY artifacts/ ./artifacts/
+COPY app.py .
+COPY train.py .
+COPY params.yaml .
 
 EXPOSE 8000
 
 ENV PYTHONUNBUFFERED=1
-ENV DATABASE_URL=sqlite:///./readmissions.db
 
-CMD ["uvicorn", "api.app:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8000"]

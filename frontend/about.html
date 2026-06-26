@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Model Details | Metabolic Analytics</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/style.css">
+    <style>
+        .about-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 2rem;
+        }
+        .desc-text {
+            color: var(--text-secondary);
+            margin-bottom: 1.5rem;
+            font-size: 1.05rem;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 1.5rem 0;
+            background: rgba(255,255,255,0.01);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        th, td {
+            padding: 1rem;
+            text-align: left;
+            border-bottom: 1px solid var(--card-border);
+        }
+        th {
+            background-color: rgba(99, 102, 241, 0.1);
+            color: #fff;
+            font-weight: 600;
+        }
+        td {
+            color: var(--text-secondary);
+        }
+        tr:hover td {
+            color: #fff;
+            background: rgba(255,255,255,0.02);
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar">
+        <div class="logo">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-activity" style="color: #6366f1;"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+            Metabolic<span>Predict</span>
+        </div>
+        <div class="nav-links">
+            <a href="/">Predictor</a>
+            <a href="/about" class="active">Model & Dataset</a>
+        </div>
+    </nav>
+
+    <div class="container" style="max-width: 900px;">
+        <header class="hero" style="margin-bottom: 3rem;">
+            <h1>Dataset Schema & Pipeline Specs</h1>
+            <p>Understand the underlying clinical features, model training hyperparameters, and the MLOps pipeline architecture.</p>
+        </header>
+
+        <div class="about-grid">
+            <div class="card">
+                <h2 class="card-title">Pima Indians Dataset Features</h2>
+                <p class="desc-text">The dataset consists of clinical diagnostic values for female patients of Pima Indian heritage. Below is the description of the parameters accepted by our inference engine:</p>
+                
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Parameter</th>
+                            <th>Description</th>
+                            <th>Unit / Range</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Pregnancies</td>
+                            <td>Number of times pregnant</td>
+                            <td>0 - 17</td>
+                        </tr>
+                        <tr>
+                            <td>Glucose</td>
+                            <td>Plasma glucose concentration a 2 hours in an oral glucose tolerance test</td>
+                            <td>50 - 200 mg/dL</td>
+                        </tr>
+                        <tr>
+                            <td>BloodPressure</td>
+                            <td>Diastolic blood pressure</td>
+                            <td>40 - 122 mmHg</td>
+                        </tr>
+                        <tr>
+                            <td>SkinThickness</td>
+                            <td>Triceps skin fold thickness</td>
+                            <td>0 - 99 mm</td>
+                        </tr>
+                        <tr>
+                            <td>Insulin</td>
+                            <td>2-Hour serum insulin</td>
+                            <td>0 - 846 mu U/ml</td>
+                        </tr>
+                        <tr>
+                            <td>BMI</td>
+                            <td>Body mass index (weight in kg/(height in m)²)</td>
+                            <td>15 - 67</td>
+                        </tr>
+                        <tr>
+                            <td>DiabetesPedigreeFunction</td>
+                            <td>Score summarizing genetic history and diabetic heredity probability</td>
+                            <td>0.08 - 2.42</td>
+                        </tr>
+                        <tr>
+                            <td>Age</td>
+                            <td>Patient age</td>
+                            <td>21 - 81 years</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="card">
+                <h2 class="card-title">MLOps Architecture Summary</h2>
+                <p class="desc-text">Our pipeline integrates continuous data validation, transformation pipelines, hyperparameter search, and containerized deployment:</p>
+                <div style="background-color: var(--bg-primary); padding: 1.5rem; border-radius: 8px; border: 1px solid var(--card-border); font-family: monospace; font-size: 0.9rem; line-height: 1.7; color: var(--text-secondary);">
+                    - <strong style="color:#fff">Ingestion:</strong> Automatic synthetic fallback generation if source dataset is missing.<br>
+                    - <strong style="color:#fff">Validation:</strong> Validates raw schemas, completeness, and value limits.<br>
+                    - <strong style="color:#fff">Transformation:</strong> Implements standard scaling mapping inputs.<br>
+                    - <strong style="color:#fff">Tuning & Selection:</strong> Logistic Regression, Random Forest, and XGBoost grid-tuning.<br>
+                    - <strong style="color:#fff">Deployment:</strong> FastAPI wrapped endpoints exposing inference.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <p>&copy; 2026 MetabolicPredict Platform. All rights reserved.</p>
+    </footer>
+
+</body>
+</html>

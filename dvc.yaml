@@ -1,0 +1,45 @@
+stages:
+  data_ingestion:
+    cmd: python src/components/data_ingestion.py
+    deps:
+      - src/components/data_ingestion.py
+    params:
+      - data_ingestion.test_size
+    outs:
+      - artifacts/raw.csv
+      - artifacts/train.csv
+      - artifacts/test.csv
+
+  data_validation:
+    cmd: python src/components/data_validation.py
+    deps:
+      - src/components/data_validation.py
+      - artifacts/raw.csv
+    outs:
+      - artifacts/validation_report.yaml
+
+  data_transformation:
+    cmd: python src/components/data_transformation.py
+    deps:
+      - src/components/data_transformation.py
+      - artifacts/train.csv
+      - artifacts/test.csv
+    outs:
+      - artifacts/preprocessor.pkl
+
+  model_training:
+    cmd: python train.py
+    deps:
+      - train.py
+      - src/components/model_trainer.py
+      - src/components/model_evaluation.py
+      - artifacts/preprocessor.pkl
+    params:
+      - params.LogisticRegression.C
+      - params.RandomForest.n_estimators
+      - params.RandomForest.max_depth
+      - params.XGBoost.learning_rate
+      - params.XGBoost.n_estimators
+    outs:
+      - models/diabetes_model.pkl
+      - artifacts/metrics.json
